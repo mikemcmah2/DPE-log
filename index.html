@@ -889,11 +889,24 @@
       state.lists.testTypes = state.lists.testTypes.filter(function(t){ return t !== 'Continuation'; });
     }
     var backfilled = backfillFlightData();
+    if (backfillHolds()) backfilled = true;
     resetEntryForm();
     renderAllSelectLists();
     renderLog();
     renderStats();
     if (backfilled) saveVault();
+  }
+
+  // One-time: mark holding on every other CFII ride, counting back from the most recent. Only adds holds.
+  function backfillHolds(){
+    if (!state.migrations) state.migrations = {};
+    if (state.migrations.holdBackfill) return false;
+    var today = todayStr();
+    var cfii = state.entries.filter(function(e){ return e.testType === 'CFII' && e.flight && e.date && e.date <= today; })
+      .sort(function(a,b){ if (a.date !== b.date) return a.date < b.date ? 1 : -1; return (a.time||'') < (b.time||'') ? 1 : -1; });
+    cfii.forEach(function(e, i){ if (i % 2 === 0) e.flight.holding = true; });
+    state.migrations.holdBackfill = true;
+    return true;
   }
 
   // One-time: give past CFII / CFMEI entries the standard flight activity.
