@@ -236,7 +236,26 @@
   .rate-bar{ height:3px; border-radius:2px; background:var(--line); overflow:hidden; }
   .rate-bar-fill{ height:100%; background:var(--green); }
   .table-scroll{ overflow-x:auto; }
-  @media (max-width:440px){ .tab-btn{ font-size:10px; padding:10px 3px; gap:4px; letter-spacing:0.02em; } }
+  @media (max-width:520px){ .tab-btn{ font-size:9.5px; padding:10px 2px; gap:4px; letter-spacing:0.01em; } nav.tabbar{ gap:4px; padding-left:10px; padding-right:10px; } }
+  @media (max-width:400px){ .tab-btn .led{ display:none; } }
+  .flight-box{ border:1px dashed var(--amber-dim); border-radius:8px; padding:12px 12px 2px 12px; margin-bottom:14px; background:rgba(240,162,2,0.04); }
+  .flight-box .fb-title{ font-family:var(--mono); font-size:10.5px; letter-spacing:0.1em; color:var(--amber); text-transform:uppercase; margin-bottom:10px; }
+  .num-row{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .num-row input{ text-align:center; }
+  .check-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  @media (max-width:520px){ .check-row{ grid-template-columns:1fr; } }
+  .cur-card{ padding:14px; margin-bottom:10px; }
+  .cur-head{ display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap; }
+  .cur-name{ font-weight:600; font-size:14px; }
+  .cur-reg{ font-family:var(--mono); font-size:10px; color:var(--text-faint); margin-left:6px; }
+  .cur-until{ font-family:var(--mono); font-size:13px; color:var(--text); margin-bottom:4px; }
+  .cur-detail{ font-family:var(--mono); font-size:11.5px; color:var(--text-dim); line-height:1.6; }
+  .cur-bar{ height:4px; border-radius:2px; background:var(--line); overflow:hidden; margin-top:8px; }
+  .cur-bar div{ height:100%; }
+  .badge-grace{ background:var(--amber-glow); color:var(--amber); border:1px solid var(--amber-dim); }
+  .cur-dates{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:520px){ .cur-dates{ grid-template-columns:1fr; } }
+  .cur-note{ font-family:var(--mono); font-size:10.5px; color:var(--text-faint); line-height:1.6; margin-top:18px; }
   .money-filters{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:12px; }
   @media (max-width:640px){ .money-filters{ grid-template-columns:1fr 1fr; } }
   .money-range{ display:flex; gap:8px; margin-bottom:12px; }
@@ -336,6 +355,7 @@
     <button class="tab-btn" data-tab="log"><span class="led"></span>LOG</button>
     <button class="tab-btn" data-tab="stats"><span class="led"></span>STATS</button>
     <button class="tab-btn" data-tab="money"><span class="led"></span>MONEY</button>
+    <button class="tab-btn" data-tab="currency"><span class="led"></span>CURRENCY</button>
   </nav>
 
   <div class="wrap" style="padding-top:0;">
@@ -388,6 +408,29 @@
           <div class="select-row">
             <select id="f_testtype" required></select>
             <button type="button" class="add-btn" data-addlist="testTypes" title="Add test type">+</button>
+          </div>
+        </div>
+
+        <div class="flight-box hidden" id="flightBox">
+          <div class="fb-title" id="fbTitle">Your flight activity</div>
+          <div class="field">
+            <label for="f_class">Aircraft Category / Class</label>
+            <select id="f_class">
+              <option value="ASEL">Airplane Single-Engine Land</option>
+              <option value="AMEL">Airplane Multiengine Land</option>
+              <option value="ASES">Airplane Single-Engine Sea</option>
+              <option value="AMES">Airplane Multiengine Sea</option>
+            </select>
+          </div>
+          <div class="num-row">
+            <div class="field"><label for="f_to">Takeoffs</label><input type="number" id="f_to" min="0" step="1" inputmode="numeric"></div>
+            <div class="field"><label for="f_ldg">Landings</label><input type="number" id="f_ldg" min="0" step="1" inputmode="numeric"></div>
+            <div class="field" id="appField"><label for="f_app">Approaches</label><input type="number" id="f_app" min="0" step="1" inputmode="numeric"></div>
+          </div>
+          <div class="check-row">
+            <label class="checkbox-field"><input type="checkbox" id="f_night"><span>At night, to a full stop</span></label>
+            <label class="checkbox-field" id="holdField"><input type="checkbox" id="f_hold"><span>Holding procedures</span></label>
+            <label class="checkbox-field" id="trackField"><input type="checkbox" id="f_track"><span>Intercepting &amp; tracking courses</span></label>
           </div>
         </div>
 
@@ -493,6 +536,33 @@
       <div class="panel-title" style="margin-top:26px;">Breakdown by Sex</div>
       <div class="table-scroll">
         <table class="breakdown" id="breakdownBySex"></table>
+      </div>
+    </section>
+
+    <!-- ===== CURRENCY TAB ===== -->
+    <section class="panel hidden" id="tab-currency">
+      <div class="panel-title">Currency Status</div>
+      <div class="ledger-note" id="curAsOf"></div>
+      <div id="curList"></div>
+
+      <div class="panel-title" style="margin-top:26px;">Dates to Track</div>
+      <div class="cur-dates">
+        <div class="field">
+          <label for="c_fr">Last Flight Review (61.56)</label>
+          <input type="date" id="c_fr">
+        </div>
+        <div class="field">
+          <label for="c_ipc">Last Instrument Proficiency Check</label>
+          <input type="date" id="c_ipc">
+        </div>
+      </div>
+      <div class="ledger-note" style="margin-top:-4px;">A practical test for a certificate, rating or CFI renewal can also count as your flight review. If you had one, enter its date here.</div>
+
+      <div class="cur-note">
+        Counts only the takeoffs, landings and approaches logged on CFII and CFMEI entries in this app. Flying you log elsewhere isn't included.
+        For 61.57(c), approaches count only if you flew them in actual or simulated instrument conditions.
+        Instrument status: current for 6 calendar months, then a 6-month grace period in which you can regain currency with a safety pilot, instructor or approved device. After that, an IPC is required.
+        Use this as a guide. Your logbook is the record.
       </div>
     </section>
 
@@ -830,12 +900,13 @@
     btn.addEventListener('click', function(){
       tabButtons.forEach(function(b){ b.classList.remove('active'); });
       btn.classList.add('active');
-      ['entry','log','stats','money'].forEach(function(t){
+      ['entry','log','stats','money','currency'].forEach(function(t){
         document.getElementById('tab-'+t).classList.toggle('hidden', t !== btn.dataset.tab);
       });
       if (btn.dataset.tab === 'log') renderLog();
       if (btn.dataset.tab === 'stats') renderStats();
       if (btn.dataset.tab === 'money') renderMoney();
+      if (btn.dataset.tab === 'currency') renderCurrency();
     });
   });
 
@@ -909,6 +980,52 @@
     });
   });
 
+  /* ---------------- Flight activity (CFII / CFMEI) ---------------- */
+  var FLIGHT_TESTS = { CFII:true, CFMEI:true };
+  function isFlightTest(t){ return !!FLIGHT_TESTS[t]; }
+  function setFlightFields(f){
+    f = f || {};
+    document.getElementById('f_class').value = f.cls || 'ASEL';
+    document.getElementById('f_to').value = f.takeoffs != null ? f.takeoffs : '';
+    document.getElementById('f_ldg').value = f.landings != null ? f.landings : '';
+    document.getElementById('f_app').value = f.approaches != null ? f.approaches : '';
+    document.getElementById('f_night').checked = !!f.night;
+    document.getElementById('f_hold').checked = !!f.holding;
+    document.getElementById('f_track').checked = !!f.tracking;
+  }
+  function updateFlightBox(prefill){
+    var t = document.getElementById('f_testtype').value;
+    var box = document.getElementById('flightBox');
+    var on = isFlightTest(t);
+    box.classList.toggle('hidden', !on);
+    if (!on) return;
+    var cfii = (t === 'CFII');
+    document.getElementById('appField').classList.toggle('hidden', !cfii);
+    document.getElementById('holdField').classList.toggle('hidden', !cfii);
+    document.getElementById('trackField').classList.toggle('hidden', !cfii);
+    document.getElementById('fbTitle').textContent = cfii ? 'Your flight activity \u2014 CFII' : 'Your flight activity \u2014 CFMEI';
+    if (prefill){
+      setFlightFields(cfii
+        ? { cls:'ASEL', takeoffs:1, landings:1, approaches:1, tracking:true }
+        : { cls:'AMEL', takeoffs:1, landings:1 });
+    }
+  }
+  document.getElementById('f_testtype').addEventListener('change', function(){ updateFlightBox(true); });
+  function readFlightFields(t){
+    if (!isFlightTest(t)) return null;
+    var cfii = (t === 'CFII');
+    function n(id){ var v = parseInt(document.getElementById(id).value,10); return isNaN(v) || v < 0 ? 0 : v; }
+    return {
+      cls: document.getElementById('f_class').value,
+      takeoffs: n('f_to'),
+      landings: n('f_ldg'),
+      night: document.getElementById('f_night').checked,
+      approaches: cfii ? n('f_app') : 0,
+      holding: cfii && document.getElementById('f_hold').checked,
+      tracking: cfii && document.getElementById('f_track').checked
+    };
+  }
+
   /* ---------------- Entry form ---------------- */
   function resetEntryForm(){
     editingId = null;
@@ -926,6 +1043,7 @@
     selectedSex = null;
     document.querySelectorAll('#sexPills .pill').forEach(function(x){ x.classList.remove('active'); });
     document.getElementById('sexError').textContent = '';
+    updateFlightBox(true);
   }
 
   document.getElementById('cancelEditBtn').addEventListener('click', resetEntryForm);
@@ -956,6 +1074,8 @@
       paymentType: document.getElementById('f_payment').value,
       continuation: document.getElementById('f_continuation').checked
     };
+    var fl = readFlightFields(entry.testType);
+    if (fl) entry.flight = fl;
     if (editingId){
       var idx = state.entries.findIndex(function(x){ return x.id===editingId; });
       if (idx !== -1) state.entries[idx] = entry;
@@ -990,6 +1110,8 @@
     document.getElementById('sexError').textContent = '';
     document.getElementById('f_school').value = e.school;
     document.getElementById('f_testtype').value = e.testType;
+    updateFlightBox(!e.flight);
+    if (e.flight) setFlightFields(e.flight);
     document.getElementById('f_amount').value = e.amount;
     document.getElementById('f_payment').value = e.paymentType;
     document.getElementById('f_continuation').checked = !!e.continuation;
@@ -1001,6 +1123,7 @@
     document.getElementById('tab-log').classList.add('hidden');
     document.getElementById('tab-stats').classList.add('hidden');
     document.getElementById('tab-money').classList.add('hidden');
+    document.getElementById('tab-currency').classList.add('hidden');
     document.getElementById('tab-entry').classList.remove('hidden');
     window.scrollTo({top:0, behavior:'smooth'});
   }
@@ -1106,7 +1229,7 @@
               '<span class="ftn-chip" data-ftn="' + escapeHtml(e.ftn||'') + '" title="Click to copy FTN">' + escapeHtml(e.ftn||'') + '</span>' +
             '</div>' +
             '<div class="entry-sub">' + e.date + (e.time ? ' · ' + e.time : '') + ' · ' + escapeHtml(e.school) + ' · ' + escapeHtml(e.testType) + (e.sex ? ' · ' + escapeHtml(e.sex) : '') + '</div>' +
-            '<div class="entry-sub">' + escapeHtml(e.paymentType) + '</div>' +
+            '<div class="entry-sub">' + escapeHtml(e.paymentType) + flightSummary(e) + '</div>' +
           '</div>' +
           '<div class="entry-actions">' +
             '<div class="entry-amt">' + fmtMoney(e.amount) + '</div>' +
@@ -1122,6 +1245,17 @@
     list.querySelectorAll('.ftn-chip').forEach(function(chip){
       chip.addEventListener('click', function(){ copyFtnChip(chip); });
     });
+  }
+
+  function flightSummary(e){
+    var f = e.flight; if (!f) return '';
+    var parts = [f.cls];
+    if (f.takeoffs) parts.push(f.takeoffs + ' T/O');
+    if (f.landings) parts.push(f.landings + ' LDG' + (f.night ? ' (night)' : ''));
+    if (f.approaches) parts.push(f.approaches + ' APP');
+    if (f.holding) parts.push('HOLD');
+    if (f.tracking) parts.push('TRACK');
+    return (e.paymentType ? ' \u00b7 ' : '') + '\u2708 ' + parts.join(' \u00b7 ');
   }
 
   function escapeHtml(s){
@@ -1307,7 +1441,140 @@
     renderPie();
     renderBreakdown();
     renderMoney();
+    renderCurrency();
   }
+
+  /* ---------------- Currency tab ---------------- */
+  var CLASS_NAMES = { ASEL:'Airplane Single-Engine Land', AMEL:'Airplane Multiengine Land', ASES:'Airplane Single-Engine Sea', AMES:'Airplane Multiengine Sea' };
+  function dOnly(s){ return new Date(s + 'T00:00:00'); }
+  function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate()+n); return x; }
+  function endOfMonthPlus(d, n){ return new Date(d.getFullYear(), d.getMonth()+n+1, 0); }
+  function fmtD(d){ return d.toLocaleDateString('en-US',{month:'short', day:'numeric', year:'numeric'}); }
+  function daysBetween(a, b){ return Math.round((b - a) / 86400000); }
+  function today0(){ var t = new Date(); t.setHours(0,0,0,0); return t; }
+
+  // Walk back through events (newest first) until `need` of a field are reached; returns the date that completes it.
+  function dateReaching(events, field, need){
+    var sum = 0;
+    for (var i=0; i<events.length; i++){
+      sum += events[i][field] || 0;
+      if (sum >= need) return dOnly(events[i].date);
+    }
+    return null;
+  }
+  function flightEvents(filterFn){
+    return state.entries.filter(function(e){ return e.flight && e.date && filterFn(e.flight); })
+      .sort(function(a,b){ return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); })
+      .map(function(e){ var f = e.flight; return { date:e.date, takeoffs:f.takeoffs||0, landings:f.landings||0, approaches:f.approaches||0, holding:f.holding?1:0, tracking:f.tracking?1:0 }; });
+  }
+  function sumSince(events, field, since){
+    return events.reduce(function(s,ev){ return s + (dOnly(ev.date) >= since ? (ev[field]||0) : 0); }, 0);
+  }
+
+  function curCard(o){
+    // o: {name, reg, status:'current'|'grace'|'expired'|'none', until, detail, frac}
+    var badge = o.status==='current' ? '<span class="badge badge-pass">CURRENT</span>'
+      : o.status==='grace' ? '<span class="badge badge-grace">GRACE PERIOD</span>'
+      : o.status==='none' ? '<span class="badge badge-other">NO DATA</span>'
+      : '<span class="badge badge-fail">NOT CURRENT</span>';
+    var color = o.status==='current' ? (o.frac < 0.2 ? 'var(--amber)' : 'var(--green)') : (o.status==='grace' ? 'var(--amber)' : 'var(--red)');
+    return '<div class="card cur-card fade-in">' +
+      '<div class="cur-head"><div><span class="cur-name">'+o.name+'</span><span class="cur-reg">'+o.reg+'</span></div>'+badge+'</div>' +
+      (o.until ? '<div class="cur-until">'+o.until+'</div>' : '') +
+      '<div class="cur-detail">'+o.detail+'</div>' +
+      (o.frac != null ? '<div class="cur-bar"><div style="width:'+Math.max(0,Math.min(1,o.frac))*100+'%; background:'+color+';"></div></div>' : '') +
+    '</div>';
+  }
+  function plural(n, w){ return n + ' ' + w + (n===1 ? '' : 's'); }
+
+  function landingCurrency(cls, night){
+    var t = today0();
+    var evs = flightEvents(function(f){ return f.cls === cls && (!night || f.night); });
+    var since = addDays(t, -90);
+    var to90 = sumSince(evs, 'takeoffs', since), ld90 = sumSince(evs, 'landings', since);
+    var dTo = dateReaching(evs, 'takeoffs', 3), dLd = dateReaching(evs, 'landings', 3);
+    var name = (night ? 'Night Passenger \u2014 ' : 'Day Passenger \u2014 ') + cls;
+    var reg = night ? '61.57(b)' : '61.57(a)';
+    var counts = 'Last 90 days: ' + plural(to90,'takeoff') + ', ' + plural(ld90, night ? 'full-stop landing' : 'landing') + '.';
+    if (!evs.length) return { name:name, reg:reg, status:'none', detail:'Nothing logged in ' + CLASS_NAMES[cls] + (night ? ' at night' : '') + ' yet.' };
+    if (!dTo || !dLd){
+      return { name:name, reg:reg, status:'expired', detail: counts + ' Need ' + Math.max(0,3-to90) + ' more takeoff(s) and ' + Math.max(0,3-ld90) + ' more landing(s).', frac:0 };
+    }
+    var basis = dTo < dLd ? dTo : dLd;
+    var exp = addDays(basis, 90);
+    var left = daysBetween(t, exp) + 1;
+    if (left > 0){
+      return { name:name, reg:reg, status:'current', until:'Current through ' + fmtD(exp) + ' \u00b7 ' + plural(left,'day') + ' left', detail:counts, frac:left/90 };
+    }
+    return { name:name, reg:reg, status:'expired', until:'Expired after ' + fmtD(exp), detail: counts + ' Need ' + Math.max(0,3-to90) + ' more takeoff(s) and ' + Math.max(0,3-ld90) + ' more landing(s) in the last 90 days.', frac:0 };
+  }
+
+  function instrumentCurrency(){
+    var t = today0();
+    var evs = flightEvents(function(){ return true; });
+    var ipc = state.currency && state.currency.ipc ? dOnly(state.currency.ipc) : null;
+    var dApp = dateReaching(evs, 'approaches', 6), dHold = dateReaching(evs, 'holding', 1), dTrk = dateReaching(evs, 'tracking', 1);
+    var basis = null;
+    if (dApp && dHold && dTrk){ basis = dApp; if (dHold < basis) basis = dHold; if (dTrk < basis) basis = dTrk; }
+    var expA = basis ? endOfMonthPlus(basis, 6) : null;
+    var expB = ipc ? endOfMonthPlus(ipc, 6) : null;
+    var exp = expA && expB ? (expA > expB ? expA : expB) : (expA || expB);
+    var winStart = new Date(t.getFullYear(), t.getMonth()-6, 1);
+    var app6 = sumSince(evs, 'approaches', winStart), hold6 = sumSince(evs, 'holding', winStart), trk6 = sumSince(evs, 'tracking', winStart);
+    var detail = 'Since ' + fmtD(winStart) + ': ' + plural(app6,'approach').replace('approachs','approaches') + ', holding ' + (hold6 ? '\u2713' : '\u2717') + ', intercept & track ' + (trk6 ? '\u2713' : '\u2717') + '.';
+    if (ipc) detail += ' Last IPC ' + fmtD(ipc) + '.';
+    var o = { name:'Instrument', reg:'61.57(c)/(d)' };
+    if (!exp){
+      if (!evs.length && !ipc){ o.status='none'; o.detail='No approaches logged and no IPC date entered.'; return o; }
+      o.status='expired'; o.detail = detail + ' Need ' + Math.max(0,6-app6) + ' more approach(es)' + (hold6?'':', holding') + (trk6?'':', intercept & track') + '.'; o.frac=0; return o;
+    }
+    var left = daysBetween(t, exp) + 1;
+    if (left > 0){
+      o.status='current'; o.until='Current through ' + fmtD(exp) + ' \u00b7 ' + plural(left,'day') + ' left'; o.detail=detail; o.frac = left/183; return o;
+    }
+    var graceEnd = new Date(exp.getFullYear(), exp.getMonth()+7, 0);
+    var gl = daysBetween(t, graceEnd) + 1;
+    if (gl > 0){
+      o.status='grace'; o.until='Lapsed ' + fmtD(exp) + ' \u00b7 grace period ends ' + fmtD(graceEnd);
+      o.detail = detail + ' You can\u2019t act as PIC under IFR right now. Get current with a safety pilot, instructor or approved device before the grace period ends. After that, you\u2019ll need an IPC.'; o.frac = gl/183; return o;
+    }
+    o.status='expired'; o.until='Grace period ended ' + fmtD(graceEnd); o.detail = detail + ' An instrument proficiency check is required.'; o.frac=0; return o;
+  }
+
+  function flightReviewCurrency(){
+    var fr = state.currency && state.currency.flightReview;
+    var o = { name:'Flight Review', reg:'61.56' };
+    if (!fr){ o.status='none'; o.detail='Enter the date of your last flight review below.'; return o; }
+    var exp = endOfMonthPlus(dOnly(fr), 24);
+    var left = daysBetween(today0(), exp) + 1;
+    if (left > 0){ o.status='current'; o.until='Current through ' + fmtD(exp) + ' \u00b7 ' + plural(left,'day') + ' left'; o.detail='Last flight review ' + fmtD(dOnly(fr)) + '.'; o.frac = left/730; }
+    else { o.status='expired'; o.until='Expired ' + fmtD(exp); o.detail='Last flight review ' + fmtD(dOnly(fr)) + '. A flight review is required before you act as PIC.'; o.frac=0; }
+    return o;
+  }
+
+  function renderCurrency(){
+    if (!state) return;
+    if (!state.currency) state.currency = { flightReview:'', ipc:'' };
+    document.getElementById('c_fr').value = state.currency.flightReview || '';
+    document.getElementById('c_ipc').value = state.currency.ipc || '';
+    document.getElementById('curAsOf').textContent = 'As of ' + fmtD(today0()) + ' \u00b7 based on CFII and CFMEI entries';
+
+    var classes = ['ASEL','AMEL'];
+    state.entries.forEach(function(e){ if (e.flight && e.flight.cls && classes.indexOf(e.flight.cls) === -1) classes.push(e.flight.cls); });
+    var cards = [flightReviewCurrency(), instrumentCurrency()];
+    classes.forEach(function(c){ cards.push(landingCurrency(c, false)); cards.push(landingCurrency(c, true)); });
+    document.getElementById('curList').innerHTML = cards.map(curCard).join('');
+  }
+
+  ['c_fr','c_ipc'].forEach(function(id){
+    document.getElementById(id).addEventListener('change', function(){
+      if (!state) return;
+      if (!state.currency) state.currency = { flightReview:'', ipc:'' };
+      state.currency.flightReview = document.getElementById('c_fr').value;
+      state.currency.ipc = document.getElementById('c_ipc').value;
+      saveVault().then(renderCurrency);
+    });
+  });
 
   /* ---------------- Money tab ---------------- */
   var mPeriod = 'year';
