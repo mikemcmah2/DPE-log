@@ -248,6 +248,20 @@
   .share-cell .rate-bar{ flex:1; height:5px; }
   .share-cell .rate-bar-fill{ background:var(--amber); }
   .share-cell span{ width:38px; text-align:right; }
+  .ledger-controls{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  .ledger-controls select{ width:auto; min-width:110px; padding:8px 34px 8px 10px; font-size:13px; }
+  .ledger-controls .seg{ margin-bottom:0; }
+  .ledger-note{ font-family:var(--mono); font-size:10.5px; color:var(--text-faint); margin:0 0 10px 0; }
+  table.ledger{ border-collapse:collapse; font-family:var(--mono); font-size:12px; min-width:100%; background:var(--bg); }
+  table.ledger th, table.ledger td{ border:1px solid var(--line); padding:7px 9px; white-space:nowrap; text-align:right; }
+  table.ledger th{ background:var(--panel); color:var(--text-dim); font-weight:600; font-size:10px; letter-spacing:0.05em; text-transform:uppercase; position:sticky; top:0; }
+  table.ledger th:first-child, table.ledger td:first-child{ text-align:left; position:sticky; left:0; background:var(--panel); color:var(--text); font-weight:600; z-index:1; }
+  table.ledger tbody tr:nth-child(even) td{ background:rgba(143,160,184,0.04); }
+  table.ledger tbody tr:nth-child(even) td:first-child{ background:var(--panel); }
+  table.ledger td.zero{ color:var(--text-faint); }
+  table.ledger td.rowtotal, table.ledger th.rowtotal{ color:var(--amber); font-weight:600; border-left:2px solid var(--amber-dim); }
+  table.ledger tr.current td{ box-shadow:inset 0 1px 0 var(--amber-dim), inset 0 -1px 0 var(--amber-dim); }
+  table.ledger tfoot td{ background:var(--panel-2) !important; color:var(--amber); font-weight:700; border-top:2px solid var(--amber-dim); }
   table.breakdown tr.total-row td{ color:var(--amber); font-weight:600; border-top:1px solid var(--line); }
   .no-data{ color:var(--text-faint); }
 
@@ -519,6 +533,18 @@
       <div class="money-summary-line" id="mRangeLabel"></div>
 
       <div class="stat-grid" id="mSummary"></div>
+
+      <div class="panel-title" style="margin-top:26px;">12-Month Ledger</div>
+      <div class="ledger-controls">
+        <select id="ledgerYear"></select>
+        <div class="seg" id="ledgerColsSeg">
+          <button data-lcols="payment" class="active">By Payment</button>
+          <button data-lcols="school">By School</button>
+          <button data-lcols="test">By Test</button>
+        </div>
+      </div>
+      <div class="ledger-note">Shows the whole calendar year. The School, Test Type, Payment and Result filters still apply.</div>
+      <div class="table-scroll"><table class="ledger" id="ledgerTable"></table></div>
 
       <div class="panel-title" style="margin-top:26px;">By Payment Type</div>
       <div class="table-scroll"><table class="breakdown" id="mByPayment"></table></div>
@@ -1363,6 +1389,7 @@
 
   function renderMoney(){
     if (!state) return;
+    renderLedger();
     var res = moneyFiltered(), items = res.items, r = res.range;
     var total = moneySum(items);
     var paid = items.filter(function(e){ return (e.amount||0) > 0; });
@@ -1406,6 +1433,91 @@
         '<tr class="total-row"><td colspan="5">Total</td><td class="num">'+fmtMoney(total)+'</td></tr></tbody>';
     }
   }
+
+  /* ----- 12-month ledger ----- */
+  var ledgerCols = 'payment';
+  var ledgerYear = null;
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function renderLedger(){
+    if (!state) return;
+    var thisYear = new Date().getFullYear();
+    var years = {}; years[thisYear] = true;
+    state.entries.forEach(function(e){ var y = parseInt((e.date||'').slice(0,4),10); if (y) years[y] = true; });
+    var yrList = Object.keys(years).map(Number).sort(function(a,b){ return b-a; });
+    if (ledgerYear === null || yrList.indexOf(ledgerYear) === -1) ledgerYear = thisYear;
+    var ysel = document.getElementById('ledgerYear');
+    ysel.innerHTML = yrList.map(function(y){ return '<option value="'+y+'"'+(y===ledgerYear?' selected':'')+'>'+y+'</option>'; }).join('');
+
+    var sc = document.getElementById('mSchool').value;
+    var tt = document.getElementById('mTestType').value;
+    var pt = document.getElementById('mPayment').value;
+    var rs = document.getElementById('mResult').value;
+    var items = state.entries.filter(function(e){
+      if ((e.date||'').slice(0,4) !== String(ledgerYear)) return false;
+      if (sc && e.school !== sc) return false;
+      if (tt && e.testType !== tt) return false;
+      if (pt && payKey(e) !== pt) return false;
+      if (rs && e.result !== rs) return false;
+      return true;
+    });
+
+    var keyFn = ledgerCols==='school' ? function(e){ return e.school || NOT_RECORDED; }
+              : ledgerCols==='test' ? function(e){ return e.testType || NOT_RECORDED; }
+              : payKey;
+    var baseList = ledgerCols==='school' ? state.lists.schools : ledgerCols==='test' ? state.lists.testTypes : state.lists.paymentTypes;
+    // columns: listed values that have money this year, plus any extra values found in the data
+    var colTotals = {};
+    items.forEach(function(e){ var k = keyFn(e); colTotals[k] = (colTotals[k]||0) + (e.amount||0); });
+    var cols = baseList.filter(function(c){ return c in colTotals; });
+    Object.keys(colTotals).forEach(function(k){ if (cols.indexOf(k) === -1) cols.push(k); });
+    if (ledgerCols==='payment'){
+      // always show the standard payment types so the grid keeps its shape
+      cols = state.lists.paymentTypes.slice();
+      Object.keys(colTotals).forEach(function(k){ if (cols.indexOf(k) === -1) cols.push(k); });
+    }
+
+    var grid = MONTHS.map(function(){ var r = { rides:0, total:0, cells:{} }; cols.forEach(function(c){ r.cells[c]=0; }); return r; });
+    items.forEach(function(e){
+      var m = parseInt(e.date.slice(5,7),10) - 1;
+      if (m < 0 || m > 11) return;
+      grid[m].rides++; grid[m].total += (e.amount||0);
+      grid[m].cells[keyFn(e)] += (e.amount||0);
+    });
+
+    function cell(v, cls){ return '<td class="'+(cls||'')+(v ? '' : ' zero')+'">'+fmtMoney(v)+'</td>'; }
+    var curMonth = (ledgerYear === thisYear) ? new Date().getMonth() : -1;
+    var html = '<thead><tr><th>Month</th><th>Rides</th>' +
+      cols.map(function(c){ return '<th>'+escapeHtml(c)+'</th>'; }).join('') +
+      '<th class="rowtotal">Total</th></tr></thead><tbody>';
+    grid.forEach(function(r, i){
+      html += '<tr'+(i===curMonth?' class="current"':'')+'><td>'+MONTHS[i]+'</td>' +
+        '<td class="'+(r.rides?'':'zero')+'">'+r.rides+'</td>' +
+        cols.map(function(c){ return cell(r.cells[c]); }).join('') +
+        cell(r.total, 'rowtotal') + '</tr>';
+    });
+    var totRides = grid.reduce(function(s,r){ return s+r.rides; },0);
+    var totAll = grid.reduce(function(s,r){ return s+r.total; },0);
+    html += '</tbody><tfoot><tr><td>Total</td><td>'+totRides+'</td>' +
+      cols.map(function(c){ return '<td>'+fmtMoney(colTotals[c]||0)+'</td>'; }).join('') +
+      '<td class="rowtotal">'+fmtMoney(totAll)+'</td></tr>';
+    var monthsWithMoney = grid.filter(function(r){ return r.total > 0; }).length;
+    html += '<tr><td>Monthly Avg</td><td></td>' + cols.map(function(){ return '<td></td>'; }).join('') +
+      '<td class="rowtotal">'+fmtMoney(monthsWithMoney ? totAll/monthsWithMoney : 0)+'</td></tr></tfoot>';
+    document.getElementById('ledgerTable').innerHTML = html;
+  }
+
+  document.getElementById('ledgerYear').addEventListener('change', function(){
+    ledgerYear = parseInt(this.value,10); renderLedger();
+  });
+  document.querySelectorAll('#ledgerColsSeg button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#ledgerColsSeg button').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      ledgerCols = btn.dataset.lcols;
+      renderLedger();
+    });
+  });
 
   document.querySelectorAll('#moneySeg button').forEach(function(btn){
     btn.addEventListener('click', function(){
