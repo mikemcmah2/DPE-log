@@ -501,10 +501,7 @@
 
     <!-- ===== STATS TAB ===== -->
     <section class="panel hidden" id="tab-stats">
-      <div class="panel-title">Money Collected</div>
-      <div class="stat-grid" id="moneyStats"></div>
-
-      <div class="panel-title" style="margin-top:26px;">Continuations</div>
+      <div class="panel-title">Continuations</div>
       <div class="stat-grid" id="continuationStats"></div>
 
       <div class="panel-title" style="margin-top:26px;">Pass Rate — All Tests</div>
@@ -1326,26 +1323,6 @@
     return { pass:pass, fail:fail, rate: denom ? (pass/denom*100) : null };
   }
 
-  function renderMoneyStats(){
-    var today = state.entries.filter(function(e){ return e.date === todayStr(); });
-    var wk = filterByPeriod(state.entries, 'week');
-    var mo = filterByPeriod(state.entries, 'month');
-    var qt = filterByPeriod(state.entries, 'quarter');
-    var yr = filterByPeriod(state.entries, 'year');
-    var all = state.entries;
-    var cards = [
-      ['Today', moneySum(today)],
-      ['This Week', moneySum(wk)],
-      ['This Month', moneySum(mo)],
-      ['This Quarter', moneySum(qt)],
-      ['This Year', moneySum(yr)],
-      ['All Time', moneySum(all)]
-    ];
-    document.getElementById('moneyStats').innerHTML = cards.map(function(c){
-      return '<div class="card stat-card"><div class="stat-label">'+c[0]+'</div><div class="stat-value">'+fmtMoney(c[1])+'</div></div>';
-    }).join('');
-  }
-
   function renderContinuationStats(){
     var mo = filterByPeriod(state.entries, 'month').filter(function(e){ return !!e.continuation; }).length;
     var yr = filterByPeriod(state.entries, 'year').filter(function(e){ return !!e.continuation; }).length;
@@ -1468,7 +1445,6 @@
   }
 
   function renderStats(){
-    renderMoneyStats();
     renderContinuationStats();
     renderPie();
     renderBreakdown();
