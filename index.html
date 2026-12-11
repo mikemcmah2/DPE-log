@@ -888,10 +888,29 @@
     if (state.lists && state.lists.testTypes){
       state.lists.testTypes = state.lists.testTypes.filter(function(t){ return t !== 'Continuation'; });
     }
+    var backfilled = backfillFlightData();
     resetEntryForm();
     renderAllSelectLists();
     renderLog();
     renderStats();
+    if (backfilled) saveVault();
+  }
+
+  // One-time: give past CFII / CFMEI entries the standard flight activity.
+  function backfillFlightData(){
+    if (!state.migrations) state.migrations = {};
+    if (state.migrations.flightBackfill) return false;
+    var n = 0;
+    state.entries.forEach(function(e){
+      if (e.flight) return;
+      if (e.testType === 'CFII'){
+        e.flight = { cls:'ASEL', takeoffs:1, landings:1, night:false, approaches:1, holding:false, tracking:true }; n++;
+      } else if (e.testType === 'CFMEI'){
+        e.flight = { cls:'AMEL', takeoffs:1, landings:1, night:false, approaches:0, holding:false, tracking:false }; n++;
+      }
+    });
+    state.migrations.flightBackfill = true;
+    return true;
   }
 
   /* ---------------- Tabs ---------------- */
